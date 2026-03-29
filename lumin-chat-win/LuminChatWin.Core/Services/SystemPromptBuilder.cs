@@ -7,6 +7,7 @@ public static class SystemPromptBuilder
 {
     public static string Build(AppConfig config, int modelLevel, int maxModelLevel)
     {
+        var customTemplate = PromptTemplateService.ResolveSystemPromptTemplate(config).Trim();
         var rules = config.CommandPolicy.Mode.Equals("blacklist", StringComparison.OrdinalIgnoreCase)
             ? string.Join(", ", config.CommandPolicy.Blacklist)
             : string.Join(", ", config.CommandPolicy.Whitelist);
@@ -16,7 +17,7 @@ public static class SystemPromptBuilder
 
         var tools = new[]
         {
-            "run_shell_command: 执行本机 PowerShell 命令",
+            "run_shell_command: 执行本机 PowerShell 命令，默认超时 120 秒；下载、联网、硬件探测等长任务可显式提高到 1800 秒",
             "change_directory: 切换当前工作目录",
             "list_directory: 查看目录结构",
             "search_text: 搜索文本内容",
@@ -40,9 +41,9 @@ public static class SystemPromptBuilder
             "ssh_path_exists: 检查远端路径是否存在",
             "fetch_web_page: 抓取网页正文与标题",
             "search_web: 执行公开网页搜索",
-            "list_knowledge_documents: 浏览知识库文档",
-            "read_knowledge_document: 读取知识库文档",
-            "write_knowledge_document: 写回知识库文档",
+            "list_knowledge_documents: 浏览资料库文档",
+            "read_knowledge_document: 读取资料库文档",
+            "write_knowledge_document: 写回资料库文档",
         };
 
         var builder = new StringBuilder();
@@ -92,10 +93,18 @@ public static class SystemPromptBuilder
         if (config.KnowledgeBase.Enabled)
         {
             builder.AppendLine()
-                .AppendLine("知识库:")
+                .AppendLine("资料库:")
                 .AppendLine($"- 主机: {config.KnowledgeBase.Host}:{config.KnowledgeBase.Port}")
                 .AppendLine($"- 根目录: {config.KnowledgeBase.RootDir}")
-                .AppendLine("- 执行复杂任务前，优先浏览文档名称并按需读取最相关内容。");
+                .AppendLine($"- 本地缓存目录: {ConfigService.ExpandPath(config.KnowledgeBase.LocalCacheDir)}")
+                .AppendLine("- 执行复杂任务前，优先浏览资料名称并按需读取最相关内容。");
+        }
+
+        if (!string.IsNullOrWhiteSpace(customTemplate))
+        {
+            builder.AppendLine()
+                .AppendLine("自定义系统提示补充:")
+                .AppendLine(customTemplate);
         }
 
         return builder.ToString().Trim();

@@ -14,6 +14,7 @@ public partial class App : Application
 		var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".lumin-chat-win", "config.json");
 		var workspaceRoot = Environment.CurrentDirectory;
 		Runtime = new AppRuntime(configPath, workspaceRoot);
+		ThemeManager.ApplyTheme(Resources, Runtime.Config.App.ThemeId);
 
 		var license = LuminChatWin.Core.Services.LicenseGuard.Validate(Runtime.Config);
 		if (!license.Ok)
@@ -23,9 +24,15 @@ public partial class App : Application
 			return;
 		}
 
-		var mainWindow = new MainWindow(Runtime);
-		MainWindow = mainWindow;
-		mainWindow.Show();
+		var terminalWindow = new TerminalControlWindow(Runtime);
+		MainWindow = terminalWindow;
+		terminalWindow.Show();
+	}
+
+	protected override void OnExit(ExitEventArgs e)
+	{
+		Runtime.DisposeAsync().AsTask().GetAwaiter().GetResult();
+		base.OnExit(e);
 	}
 }
 

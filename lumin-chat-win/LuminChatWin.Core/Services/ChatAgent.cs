@@ -128,7 +128,8 @@ public sealed class ChatAgent
     public async Task<AgentRunResult> RunWithTraceAsync(string userInput, IProgress<AgentEvent>? progress = null, CancellationToken cancellationToken = default)
     {
         EnsureSystemPrompt();
-        CurrentSession.Messages.Add(new PersistedChatMessage { Role = "user", Content = userInput });
+        var templatedUserInput = PromptTemplateService.ApplyUserPromptTemplate(_config, userInput);
+        CurrentSession.Messages.Add(new PersistedChatMessage { Role = "user", Content = templatedUserInput });
         var finalContent = string.Empty;
         var usedTools = false;
         var toolRecords = new List<ToolRecord>();
